@@ -1,0 +1,26 @@
+diff --git a/cellvit/inference/inference_disk.py b/cellvit/inference/inference_disk.py
+index fdcab97..57b08ef 100644
+--- a/cellvit/inference/inference_disk.py
++++ b/cellvit/inference/inference_disk.py
+@@ -377,7 +377,7 @@ class CellViTInference:
+                 "PYTHONPATH": project_root
+             }
+         }
+-        ray.init(num_cpus=os.cpu_count() - 2, runtime_env=runtime_env)
++        ray.init(num_cpus=max(1, int(os.environ.get("SLURM_CPUS_PER_TASK", os.cpu_count())) - 2), runtime_env=runtime_env)
+         # workers for loading data
+         num_workers = int(3 / 4 * os.cpu_count())
+         if num_workers is None:
+diff --git a/cellvit/inference/postprocessing_cupy.py b/cellvit/inference/postprocessing_cupy.py
+index 9f8efa1..3bd75a6 100644
+--- a/cellvit/inference/postprocessing_cupy.py
++++ b/cellvit/inference/postprocessing_cupy.py
+@@ -580,7 +580,7 @@ class DetectionCellPostProcessorCupy:
+         return int(inst_type), float(type_prob)
+ 
+ 
+-@ray.remote(num_cpus=8, num_gpus=0.1)
++@ray.remote(num_cpus=2, num_gpus=0.1)
+ class BatchPoolingActor:
+     def __init__(
+         self,
