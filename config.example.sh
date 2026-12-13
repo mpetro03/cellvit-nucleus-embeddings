@@ -5,3 +5,4 @@ export CONDA_SH=/path/to/miniconda3/etc/profile.d/conda.sh
 export CKPT=$CELLVIT_REPO/checkpoints/CellViT-SAM-H-x40-AMP.pth
 export DATA_DIR=/path/to/data
 export OUT_DIR=/path/to/outputs
+export FEAT_DIR=/path/to/features
