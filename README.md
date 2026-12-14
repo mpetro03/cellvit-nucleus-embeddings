@@ -59,7 +59,7 @@ Full tables: [`results/consep_3class.md`](results/consep_3class.md) (all heads) 
 1. **The decoder holds more cell-type information than the encoder tokens.** A 64-dim linear
    probe on full-resolution type-decoder features beats the 1280-dim CellViT++ token
    embedding by +0.034 [+0.020, +0.050].
-2. **It matches, but does not beat, CellViT's own type head**, which is itself a trained
+2. **It matches, but does not beat, CellViT's own type head**, which never saw CoNSeP labels (trained on PanNuke only; zero-shot here) and is itself a trained
    read-out of these decoder features. Recalibrating the built-in probabilities adds nothing.
 3. **Resolution matters.** Averaging the same decoder features to the 16-px token grid drops
    the score from 0.913 to 0.892 and removes their significant advantage over tokens.
