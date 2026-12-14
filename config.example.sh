@@ -6,3 +6,4 @@ export CKPT=$CELLVIT_REPO/checkpoints/CellViT-SAM-H-x40-AMP.pth
 export DATA_DIR=/path/to/data
 export OUT_DIR=/path/to/outputs
 export FEAT_DIR=/path/to/features
+export LIZARD_DIR=/path/to/lizard_hf
