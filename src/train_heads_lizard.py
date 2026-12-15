@@ -14,8 +14,9 @@ K = 6
 IMMUNE3 = [2, 3, 4]                     # lymphocyte, plasma, eosinophil
 # CellViT PanNuke channels: 1 neoplastic, 2 inflammatory, 3 connective, 4 dead, 5 epithelial -> Lizard index
 PANNUKE_TO_LIZARD = {1: 1, 2: 2, 3: 5, 4: 2, 5: 1}
-FEATURES = ["tok_e1", "tok_e2", "dec_nt_full", "dec_nt_half", "dec_nt_ds", "tok_e2+dec_nt_full", "builtin_probs"]
-FEWSHOT_FEATURES = ["tok_e1", "tok_e2", "dec_nt_full", "dec_nt_half", "builtin_probs"]
+FEATURES = ["tok_e1", "tok_e2", "tok_e2_pca64", "tok_e2_pca512", "dec_nt_eighth", "dec_nt_quarter",
+            "dec_nt_half", "dec_nt_full", "dec_nt_head", "dec_nt_ds", "tok_e2+dec_nt_full", "builtin_probs"]
+FEWSHOT_FEATURES = ["tok_e2", "tok_e2_pca64", "dec_nt_eighth", "dec_nt_quarter", "dec_nt_half", "dec_nt_full", "builtin_probs"]
 REFERENCE, BUILTIN = "tok_e1", "cellvit_builtin / fixed map"
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -112,6 +113,14 @@ def main():
     Path(args.resdir).mkdir(exist_ok=True); Path(args.figdir).mkdir(exist_ok=True)
 
     tr, va, te = (load(Path(args.feat_dir, f"lizard_{s}.npz")) for s in ["train", "val", "test"])
+    # width control: area-weighted tokens compressed by PCA fitted on train only
+    from sklearn.decomposition import PCA
+    sc_tok = StandardScaler().fit(tr["tok_e2"].astype(np.float32))
+    for kdim in (64, 512):
+        pca = PCA(n_components=kdim, random_state=0).fit(sc_tok.transform(tr["tok_e2"].astype(np.float32)))
+        for D in (tr, va, te):
+            D[f"tok_e2_pca{kdim}"] = pca.transform(sc_tok.transform(D["tok_e2"].astype(np.float32))).astype(np.float32)
+        print(f"PCA {kdim}: explained variance {pca.explained_variance_ratio_.sum():.3f}", flush=True)
     for name, D in [("train", tr), ("val", va), ("test", te)]:
         print(name, dict(zip(NAMES, np.bincount(D["y"], minlength=K))), flush=True)
     yte = te["y"]

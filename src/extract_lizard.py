@@ -72,6 +72,9 @@ def main():
     nt = model.nuclei_type_maps_decoder
     nt.decoder1_upsampler.register_forward_hook(fwd("nt_full"))
     nt.decoder2_upsampler.register_forward_hook(fwd("nt_half"))
+    nt.decoder3_upsampler.register_forward_hook(fwd("nt_quarter"))
+    nt.bottleneck_upsampler.register_forward_hook(fwd("nt_eighth"))
+    nt.decoder0_header.register_forward_pre_hook(lambda m, i: cap.__setitem__("nt_head", i[0]))
 
     for split in args.splits.split(","):
         df = pd.read_parquet(Path(args.data_dir, f"{split}.parquet"))
@@ -80,7 +83,7 @@ def main():
         pkeep = keep_prob(split)
         acc = {k: [] for k in ["patch_id", "centroid", "area", "shared_frac", "n_tokens", "gt_type",
                                "match_dist", "nt_soft", "tok_e1", "tok_e2", "dec_nt_full",
-                               "dec_nt_half", "dec_nt_ds"]}
+                               "dec_nt_half", "dec_nt_ds", "dec_nt_quarter", "dec_nt_eighth", "dec_nt_head"]}
         stats = dict(pred=0, gt=0, tp=0, edge=0, saved=0)
         t0 = time.time()
         for s in range(0, len(df), args.batch):
@@ -126,6 +129,10 @@ def main():
                     full = cap["nt_full"][b]
                     d_full = mask_mean(full, inst_t, n)
                     d_half = mask_mean(halfB[b], inst_t, n)
+                    up512 = lambda t: F.interpolate(t[None].float(), size=(512, 512), mode="bilinear", align_corners=False)[0]
+                    d_quarter = mask_mean(up512(cap["nt_quarter"][b]), inst_t, n)
+                    d_eighth = mask_mean(up512(cap["nt_eighth"][b]), inst_t, n)
+                    d_head = mask_mean(cap["nt_head"][b], inst_t, n)
                     ds = F.avg_pool2d(full[None].float(), kernel_size=512 // o["tokens"].shape[-1])[0]
                     _, d_ds, _, _ = grid_pool(ds, inst_t, n)
                     nts = mask_mean(ntB[b], inst_t, n)
@@ -138,7 +145,9 @@ def main():
                 for name, t, dt in [("shared_frac", sh, np.float32), ("n_tokens", ntok, np.int16),
                                     ("nt_soft", nts, np.float32), ("tok_e1", e1, np.float16),
                                     ("tok_e2", e2, np.float16), ("dec_nt_full", d_full, np.float16),
-                                    ("dec_nt_half", d_half, np.float16), ("dec_nt_ds", d_ds, np.float16)]:
+                                    ("dec_nt_half", d_half, np.float16), ("dec_nt_ds", d_ds, np.float16),
+                                    ("dec_nt_quarter", d_quarter, np.float16), ("dec_nt_eighth", d_eighth, np.float16),
+                                    ("dec_nt_head", d_head, np.float16)]:
                     acc[name].append(t[kk].cpu().numpy().astype(dt))
                 stats["saved"] += int(keep.sum())
 
